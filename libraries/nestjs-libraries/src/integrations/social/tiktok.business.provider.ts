@@ -563,13 +563,22 @@ export class TiktokBusinessProvider
     return {
       business_id: businessId,
       video_url: firstPost?.media?.[0]?.path!,
+      // custom_thumbnail_url is a top-level field, thumbnail_offset belongs in
+      // post_info (TikTok API for Business v1.3, /business/video/publish/).
+      // At the top level TikTok silently ignored it and picked its own cover.
       ...(firstPost?.media?.[0]?.thumbnail
         ? { custom_thumbnail_url: firstPost?.media?.[0]?.thumbnail }
-        : firstPost?.media?.[0]?.thumbnailTimestamp
-        ? { thumbnail_offset: firstPost?.media?.[0]?.thumbnailTimestamp }
         : {}),
       post_info: {
         ...(firstPost.message ? { caption: firstPost.message } : {}),
+        ...(!firstPost?.media?.[0]?.thumbnail &&
+        firstPost?.media?.[0]?.thumbnailTimestamp
+          ? {
+              thumbnail_offset: Math.round(
+                +firstPost.media[0].thumbnailTimestamp!
+              ),
+            }
+          : {}),
         // The video endpoint has no privacy_level field - unlike photos,
         // videos publish with the account default.
         is_brand_organic: this.assetBoolean(
